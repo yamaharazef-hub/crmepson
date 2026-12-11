@@ -5,6 +5,16 @@
   const escapeHTML = value => String(value ?? "").replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
   const printerIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="8" width="16" height="10" rx="2"/><path d="M7 8V4h10v4M8 14h8M8 18v2h8v-2"/></svg>';
   const alertIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 17H3L12 3Z"/><path d="M12 9v5M12 17h.01"/></svg>';
+  const pmChecklistLabels = {
+    exterior_clean: "Clean exterior and control panel",
+    paper_path: "Inspect paper path and remove debris",
+    feed_rollers: "Check feed rollers, trays and paper guides",
+    consumables: "Check ink, toner and maintenance box levels",
+    print_quality: "Run a print-quality or nozzle-check test",
+    function_test: "Test duplex, scan or copy functions",
+    connectivity: "Confirm connection and check for error messages",
+    meter_recorded: "Record page meter and any parts used",
+  };
 
   function formatDate(value, options = { day: "numeric", month: "short", year: "numeric" }) {
     if (!value) return "—";
@@ -131,6 +141,23 @@
     });
   }
 
+  function renderClientDepartments() {
+    const container = $("#client-department-list");
+    const sortedCompanies = [...state.companies].sort((a, b) => a.company_name.localeCompare(b.company_name));
+    if (!sortedCompanies.length) {
+      container.innerHTML = '<div class="client-departments-empty">Add a client to start organizing departments.</div>';
+      return;
+    }
+    container.innerHTML = sortedCompanies.map(company => {
+      const departments = state.departments.filter(item => item.company_id === company.company_id)
+        .sort((a, b) => a.department_name.localeCompare(b.department_name));
+      const departmentMarkup = departments.length
+        ? departments.map(department => `<span class="department-chip"><span></span>${escapeHTML(department.department_name)}</span>`).join("")
+        : '<span class="no-departments">No departments yet</span>';
+      return `<article class="client-department-row"><div class="client-department-main"><span class="client-avatar">${escapeHTML(company.company_name.split(/\s+/).slice(0, 2).map(word => word[0] || "").join("").toUpperCase())}</span><span class="client-department-info"><strong>${escapeHTML(company.company_name)}</strong><small>${escapeHTML(company.location || "Location not set")} · ${departments.length} ${departments.length === 1 ? "department" : "departments"}</small></span></div><div class="department-chip-list">${departmentMarkup}</div><button class="client-add-department" type="button" data-add-department-company-id="${escapeHTML(company.company_id)}"><span>+</span> Add department</button></article>`;
+    }).join("");
+  }
+
   function renderRegistry() {
     const stats = $("#registry-stats");
     const active = state.printers.filter(printer => String(printer.status).toLowerCase() === "active").length;
@@ -157,6 +184,7 @@
     renderFollowups();
     renderRecent();
     fillCompanyOptions();
+    renderClientDepartments();
     renderReportTable();
     renderRegistry();
   }
@@ -172,6 +200,16 @@
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
+  function renderPmChecklist(report) {
+    if (report.service_type !== "Preventive") return "";
+    const checkedItems = new Set(Array.isArray(report.pm_checklist) ? report.pm_checklist : []);
+    const rows = Object.entries(pmChecklistLabels).map(([key, label]) => {
+      const checked = checkedItems.has(key);
+      return `<li class="drawer-check-item ${checked ? "checked" : "not-checked"}"><span class="drawer-checkmark">${checked ? "✓" : "–"}</span><span>${escapeHTML(label)}</span><strong>${checked ? "Done" : "Not recorded"}</strong></li>`;
+    }).join("");
+    return `<section class="drawer-section pm-drawer-section"><div class="pm-drawer-heading"><h3>Preventive maintenance checklist</h3><span>${checkedItems.size} / ${Object.keys(pmChecklistLabels).length} done</span></div><ul class="drawer-check-list">${rows}</ul></section>`;
+  }
+
   function openReport(reportId) {
     const report = state.reports.find(item => item.report_id === reportId);
     if (!report) return;
@@ -184,6 +222,7 @@
       <div class="drawer-info-grid"><div class="drawer-info"><small>Technician</small><strong>${escapeHTML(report.technician_name || "—")}</strong></div><div class="drawer-info"><small>Visit type</small><strong>${escapeHTML(report.service_type || "—")}</strong></div><div class="drawer-info"><small>Meter reading</small><strong>${escapeHTML(report.meter_reading ? `${report.meter_reading} pages` : "Not recorded")}</strong></div><div class="drawer-info"><small>Submitted</small><strong>${escapeHTML(formatDate(report.submitted_at, { day: "numeric", month: "short", year: "numeric" }))}</strong></div></div>
       <section class="drawer-section"><h3>Issue observed</h3><p>${escapeHTML(report.issue_summary || "—")}</p></section>
       <section class="drawer-section"><h3>Work performed</h3><p>${escapeHTML(report.work_performed || "—")}</p></section>
+      ${renderPmChecklist(report)}
       <section class="drawer-section"><h3>Parts replaced</h3><p>${escapeHTML(report.parts_replaced || "No parts recorded")}</p></section>
       ${report.follow_up ? `<section class="drawer-section"><h3>Next action</h3><p>${escapeHTML(report.follow_up)}</p></section>` : ""}
       <section class="drawer-section"><h3>Site photos · ${report.photo_count || 0}</h3>${photoMarkup}</section>`;
@@ -285,6 +324,14 @@
       }
     });
     document.addEventListener("click", event => {
+      const addDepartmentButton = event.target.closest("[data-add-department-company-id]");
+      if (addDepartmentButton) {
+        openModal("department-modal");
+        const companySelect = $("#department-form select[name='company_id']");
+        companySelect.value = addDepartmentButton.dataset.addDepartmentCompanyId;
+        window.setTimeout(() => $("#department-form input[name='department_name']").focus(), 90);
+        return;
+      }
       const row = event.target.closest("[data-report-id]");
       if (row) openReport(row.dataset.reportId);
     });

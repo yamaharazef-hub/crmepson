@@ -3,7 +3,7 @@
 A Python / Flask service-maintenance workspace with two browser experiences:
 
 - **Service leader dashboard** (`/`) — fleet metrics, follow-up queue, service report review, photo viewer, and client / department / printer registration.
-- **Mobile technician app** (`/technician`) — a responsive on-site report form with dependent company → department → registered Epson printer selectors, service notes, outcome, meter reading, parts, and site photos.
+- **Mobile technician app** (`/technician`) — a responsive on-site report form with dependent company → department → registered Epson printer selectors, service notes, outcome, a preventive-maintenance checklist, meter reading, parts, and site photos.
 
 The registry and reports are stored in a local **Excel workbook**, not SQLite. Each company also gets its own upload folder for report photos.
 

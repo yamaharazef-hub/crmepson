@@ -161,6 +161,20 @@
     updateFollowup();
   }
 
+  function updatePmChecklist() {
+    const section = $("#pm-checklist-section");
+    const isPreventive = $("select[name='service_type']").value === "Preventive";
+    const checkboxes = [...document.querySelectorAll("#pm-checklist input[name='pm_checklist']")];
+    section.hidden = !isPreventive;
+    checkboxes.forEach(checkbox => {
+      checkbox.disabled = !isPreventive;
+      checkbox.closest(".pm-check-row").classList.toggle("is-checked", checkbox.checked);
+    });
+    const completed = checkboxes.filter(checkbox => checkbox.checked).length;
+    $("#pm-progress").textContent = `${completed} / ${checkboxes.length} done`;
+    $("#pm-select-all").textContent = completed === checkboxes.length ? "Clear checks" : "Mark all done";
+  }
+
   function updateFileInput() {
     try {
       const transfer = new DataTransfer();
@@ -253,6 +267,7 @@
     resetDepartmentAndPrinter();
     resetPhotos();
     updateOutcomeCards();
+    updatePmChecklist();
     setSubmitError("");
     $("#success-view").hidden = true;
     $("#form-view").hidden = false;
@@ -274,6 +289,14 @@
       updatePrinterCard(printer || null);
     });
     document.querySelectorAll("input[name='status']").forEach(input => input.addEventListener("change", updateOutcomeCards));
+    $("select[name='service_type']").addEventListener("change", updatePmChecklist);
+    document.querySelectorAll("#pm-checklist input[name='pm_checklist']").forEach(input => input.addEventListener("change", updatePmChecklist));
+    $("#pm-select-all").addEventListener("click", () => {
+      const checkboxes = [...document.querySelectorAll("#pm-checklist input[name='pm_checklist']")];
+      const shouldCheck = checkboxes.some(checkbox => !checkbox.checked);
+      checkboxes.forEach(checkbox => { checkbox.checked = shouldCheck; });
+      updatePmChecklist();
+    });
     $("#technician-name").addEventListener("change", event => localStorage.setItem("epson-technician-name", event.target.value.trim()));
     $("#choose-photos").addEventListener("click", () => photoInput.click());
     photoInput.addEventListener("change", event => {
@@ -285,6 +308,7 @@
       resetDepartmentAndPrinter();
       resetPhotos();
       updateOutcomeCards();
+      updatePmChecklist();
       setDefaultDate();
       setSubmitError("");
     }, 0));
@@ -300,6 +324,11 @@
       if (selectedOutcome() === "follow_up" && !$("textarea[name='follow_up']").value.trim()) {
         setSubmitError("Add the next action before submitting a report that needs follow-up.");
         $("textarea[name='follow_up']").focus();
+        return;
+      }
+      if ($("select[name='service_type']").value === "Preventive" && !document.querySelector("#pm-checklist input[name='pm_checklist']:checked")) {
+        setSubmitError("Complete at least one preventive maintenance checklist item before submitting.");
+        $("#pm-checklist-section").scrollIntoView({ behavior: "smooth", block: "center" });
         return;
       }
       const button = $(".submit-report", form);
@@ -327,6 +356,7 @@
     if (savedName) $("#technician-name").value = savedName;
     setDefaultDate();
     updateOutcomeCards();
+    updatePmChecklist();
     bindEvents();
     loadCompanies();
   });

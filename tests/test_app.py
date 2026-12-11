@@ -59,6 +59,28 @@ class ServiceDeskTests(unittest.TestCase):
         self.assertIn("epson-service-database.xlsx", export.headers.get("Content-Disposition", ""))
         export.close()
 
+    def test_dashboard_and_technician_views_include_the_new_workflows(self):
+        dashboard_html = self.client.get("/").get_data(as_text=True)
+        technician_html = self.client.get("/technician").get_data(as_text=True)
+        self.assertIn("Departments by client", dashboard_html)
+        script_response = self.client.get("/static/js/dashboard.js")
+        script_text = script_response.get_data(as_text=True)
+        script_response.close()
+        self.assertIn("data-add-department-company-id", script_text)
+        self.assertIn("Preventive maintenance checklist", technician_html)
+        self.assertIn('value="exterior_clean"', technician_html)
+        self.assertIn('value="connectivity"', technician_html)
+
+    def test_existing_client_can_receive_an_additional_department(self):
+        company = next(item for item in self.client.get("/api/companies").get_json() if item["company_id"] == "co-meridian")
+        response = self.client.post("/api/departments", json={
+            "company_id": company["company_id"],
+            "department_name": "Customer Support",
+        })
+        self.assertEqual(response.status_code, 201)
+        departments = self.client.get(f"/api/departments?company_id={company['company_id']}").get_json()
+        self.assertIn("Customer Support", [item["department_name"] for item in departments])
+
     def test_registered_serial_is_unique(self):
         company, department, _printer = self.register_printer()
         duplicate = self.client.post("/api/printers", json={
@@ -70,6 +92,59 @@ class ServiceDeskTests(unittest.TestCase):
         })
         self.assertEqual(duplicate.status_code, 409)
         self.assertIn("already registered", duplicate.get_json()["error"])
+
+    def test_preventive_report_saves_completed_checklist_to_excel(self):
+        company, department, printer = self.register_printer()
+        common_data = {
+            "company_id": company["company_id"],
+            "department_id": department["department_id"],
+            "printer_id": printer["printer_id"],
+            "technician_name": "Taylor Technician",
+            "visit_date": "2026-12-10",
+            "service_type": "Preventive",
+            "status": "completed",
+            "issue_summary": "Scheduled preventive maintenance visit.",
+            "work_performed": "Completed the selected checks and test print.",
+        }
+        missing_checklist = self.client.post("/api/reports", data=common_data, content_type="multipart/form-data")
+        self.assertEqual(missing_checklist.status_code, 400)
+        self.assertIn("checklist item", missing_checklist.get_json()["error"])
+
+        response = self.client.post("/api/reports", data={
+            **common_data,
+            "pm_checklist": ["exterior_clean", "print_quality"],
+        }, content_type="multipart/form-data")
+        self.assertEqual(response.status_code, 201, response.get_json())
+        report = response.get_json()["report"]
+        self.assertEqual(report["pm_checklist"], ["exterior_clean", "print_quality"])
+
+        workbook = load_workbook(self.storage / "epson_service.xlsx", data_only=True)
+        sheet = workbook["Reports"]
+        headers = [cell.value for cell in sheet[1]]
+        checklist_column = headers.index("pm_checklist") + 1
+        self.assertEqual(sheet.cell(row=sheet.max_row, column=checklist_column).value, '["exterior_clean", "print_quality"]')
+        workbook.close()
+
+    def test_older_workbook_is_migrated_with_checklist_column(self):
+        workbook_path = self.storage / "epson_service.xlsx"
+        workbook = load_workbook(workbook_path)
+        reports = workbook["Reports"]
+        headers = [cell.value for cell in reports[1]]
+        if "pm_checklist" in headers:
+            reports.delete_cols(headers.index("pm_checklist") + 1)
+        workbook.save(workbook_path)
+        workbook.close()
+
+        create_app(self.storage)
+        migrated = load_workbook(workbook_path, read_only=True, data_only=True)
+        reports = migrated["Reports"]
+        headers = [cell.value for cell in reports[1]]
+        self.assertIn("pm_checklist", headers)
+        report_rows = list(reports.iter_rows(min_row=2, values_only=True))
+        checklist_index = headers.index("pm_checklist")
+        sample_preventive = next(row for row in report_rows if row[0] == "SR-DEMO-2602")
+        self.assertIn("exterior_clean", sample_preventive[checklist_index])
+        migrated.close()
 
     def test_report_uses_registered_serial_and_stores_photos_in_company_folder(self):
         company, department, printer = self.register_printer("Puchong Office")

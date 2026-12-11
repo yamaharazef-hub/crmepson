@@ -13,6 +13,7 @@ from typing import Any
 from flask import Flask, jsonify, render_template, request, send_file, send_from_directory
 from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Alignment, Font, PatternFill
+from openpyxl.utils import get_column_letter
 from werkzeug.utils import secure_filename
 
 
@@ -26,9 +27,20 @@ SHEETS: dict[str, list[str]] = {
     "Reports": [
         "report_id", "company_id", "department_id", "printer_id", "serial_number_snapshot",
         "technician_name", "visit_date", "service_type", "status", "issue_summary",
-        "work_performed", "meter_reading", "parts_replaced", "follow_up", "photo_paths",
-        "submitted_at",
+        "work_performed", "meter_reading", "parts_replaced", "follow_up", "pm_checklist",
+        "photo_paths", "submitted_at",
     ],
+}
+
+PM_CHECKLIST_ITEMS = {
+    "exterior_clean": "Clean exterior and control panel",
+    "paper_path": "Inspect paper path and remove debris",
+    "feed_rollers": "Check feed rollers, trays and paper guides",
+    "consumables": "Check ink, toner and maintenance box levels",
+    "print_quality": "Run a print-quality or nozzle-check test",
+    "function_test": "Test duplex, scan or copy functions where fitted",
+    "connectivity": "Confirm connection and check for error messages",
+    "meter_recorded": "Record the page meter and document any parts used",
 }
 
 ALLOWED_PHOTO_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
@@ -108,7 +120,8 @@ def _seed_workbook(path: Path) -> None:
         printer = printer_by_id[printer_id]
         report_rows.append([
             report_id, company_id, department_id, printer_id, printer[4], "Alicia Tan" if company_id != "co-atlas" else "Daniel Lim",
-            visit_date, kind, status, issue, work, meter, parts, follow_up, "[]", _now_iso(),
+            visit_date, kind, status, issue, work, meter, parts, follow_up,
+            json.dumps(list(PM_CHECKLIST_ITEMS) if kind == "Preventive" else []), "[]", _now_iso(),
         ])
 
     for sheet_name, rows in (("Companies", companies), ("Departments", departments), ("Printers", printers), ("Reports", report_rows)):
@@ -120,6 +133,60 @@ def _seed_workbook(path: Path) -> None:
     workbook.save(path)
 
 
+def _ensure_workbook_schema(path: Path) -> None:
+    workbook = load_workbook(path)
+    changed = False
+    try:
+        for sheet_name, headers in SHEETS.items():
+            if sheet_name not in workbook.sheetnames:
+                sheet = workbook.create_sheet(sheet_name)
+                sheet.append(headers)
+                changed = True
+            else:
+                sheet = workbook[sheet_name]
+                existing_headers = [cell.value for cell in sheet[1]]
+                for header in headers:
+                    if header in existing_headers:
+                        continue
+                    column_number = sheet.max_column + 1
+                    sheet.cell(row=1, column=column_number, value=header)
+                    existing_headers.append(header)
+                    changed = True
+            if sheet_name == "Reports":
+                report_headers = [cell.value for cell in sheet[1]]
+                if "pm_checklist" in report_headers and "report_id" in report_headers and "service_type" in report_headers:
+                    checklist_column = report_headers.index("pm_checklist") + 1
+                    report_id_column = report_headers.index("report_id") + 1
+                    service_type_column = report_headers.index("service_type") + 1
+                    for row_number in range(2, sheet.max_row + 1):
+                        checklist_cell = sheet.cell(row=row_number, column=checklist_column)
+                        report_id = str(sheet.cell(row=row_number, column=report_id_column).value or "")
+                        service_type = str(sheet.cell(row=row_number, column=service_type_column).value or "")
+                        if not checklist_cell.value and report_id.startswith("SR-DEMO-") and service_type == "Preventive":
+                            checklist_cell.value = json.dumps(list(PM_CHECKLIST_ITEMS))
+                            changed = True
+            for cell in sheet[1]:
+                cell.font = Font(name="Aptos", bold=True, color="FFFFFF", size=10)
+                cell.fill = PatternFill("solid", fgColor="1769E0")
+                cell.alignment = Alignment(vertical="center")
+            sheet.freeze_panes = sheet.freeze_panes or "A2"
+            sheet.row_dimensions[1].height = 26
+            for column_number, cell in enumerate(sheet[1], start=1):
+                if sheet.column_dimensions[get_column_letter(column_number)].width is None:
+                    sheet.column_dimensions[get_column_letter(column_number)].width = min(max(len(str(cell.value or "")) + 5, 15), 28)
+            sheet.auto_filter.ref = f"A1:{get_column_letter(sheet.max_column)}{sheet.max_row}"
+        if changed:
+            temporary_path = path.with_name(f".{path.stem}-{uuid.uuid4().hex}.schema.xlsx")
+            try:
+                workbook.save(temporary_path)
+                os.replace(temporary_path, path)
+            finally:
+                if temporary_path.exists():
+                    temporary_path.unlink()
+    finally:
+        workbook.close()
+
+
 def create_app(storage_dir: str | Path | None = None) -> Flask:
     app = Flask(__name__)
     root = Path(storage_dir or os.environ.get("CRM_DATA_DIR", Path(__file__).resolve().parent / "storage")).resolve()
@@ -129,6 +196,7 @@ def create_app(storage_dir: str | Path | None = None) -> Flask:
     uploads.mkdir(parents=True, exist_ok=True)
     if not workbook_path.exists():
         _seed_workbook(workbook_path)
+    _ensure_workbook_schema(workbook_path)
 
     app.config.update(
         STORAGE_DIR=root,
@@ -214,8 +282,16 @@ def create_app(storage_dir: str | Path | None = None) -> Flask:
                     photos = []
             except (TypeError, json.JSONDecodeError):
                 photos = []
+            try:
+                pm_checklist = json.loads(report.get("pm_checklist") or "[]")
+                if not isinstance(pm_checklist, list):
+                    pm_checklist = []
+            except (TypeError, json.JSONDecodeError):
+                pm_checklist = []
+            pm_checklist = [item for item in pm_checklist if item in PM_CHECKLIST_ITEMS]
             decorated.append({
                 **report,
+                "pm_checklist": pm_checklist,
                 "company_name": company.get("company_name", "Unknown company"),
                 "company_location": company.get("location", ""),
                 "department_name": department.get("department_name", "Unknown department"),
@@ -437,12 +513,15 @@ def create_app(storage_dir: str | Path | None = None) -> Flask:
         meter_reading = form.get("meter_reading", "").strip()
         parts_replaced = form.get("parts_replaced", "").strip()
         follow_up = form.get("follow_up", "").strip()
+        pm_checklist = list(dict.fromkeys(item for item in form.getlist("pm_checklist") if item in PM_CHECKLIST_ITEMS))
         if not all((company_id, department_id, printer_id, technician_name, visit_date, service_type, issue, work)):
             return error("Complete all required service and device details before submitting.")
         if len(technician_name) > 100 or len(issue) > 1200 or len(work) > 2400 or len(parts_replaced) > 500 or len(follow_up) > 1000:
             return error("One or more report fields are too long. Please shorten the text and try again.")
         if service_type not in {"Preventive", "Corrective", "Installation", "Inspection"}:
             return error("Choose a valid service type.")
+        if service_type == "Preventive" and not pm_checklist:
+            return error("Complete at least one preventive maintenance checklist item before submitting.")
         if status not in {"completed", "follow_up"}:
             return error("Choose a valid service outcome.")
         try:
@@ -501,6 +580,7 @@ def create_app(storage_dir: str | Path | None = None) -> Flask:
                     "meter_reading": meter_reading,
                     "parts_replaced": parts_replaced,
                     "follow_up": follow_up,
+                    "pm_checklist": json.dumps(pm_checklist if service_type == "Preventive" else []),
                     "photo_paths": json.dumps(saved_paths),
                     "submitted_at": _now_iso(),
                 }
