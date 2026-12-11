@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7fb">
+  <title>Epson Service Desk · Operations</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  <script defer src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+</head>
+<body class="dashboard-body">
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand-lockup" href="/" aria-label="Epson Service Desk home">
+        <span class="brand-mark">e</span>
+        <span class="brand-copy"><strong>Service desk</strong><small>FLEET OPERATIONS</small></span>
+      </a>
+      <div class="workspace-switcher">
+        <span class="workspace-logo">EP</span>
+        <span><strong>Service operations</strong><small>Regional workspace</small></span>
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>
+      </div>
+      <div class="nav-label">WORKSPACE</div>
+      <nav class="primary-nav" aria-label="Main navigation">
+        <button class="nav-link active" data-view="overview" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="8" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="15" width="7" height="6" rx="2"/></svg><span>Overview</span>
+        </button>
+        <button class="nav-link" data-view="reports" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3Z"/><path d="M14 3v5h5M8 13h8M8 17h8"/></svg><span>Service reports</span><span class="nav-count" id="nav-report-count">—</span>
+        </button>
+        <button class="nav-link" data-view="registry" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M7 20h10M12 16v4M7 8h6M7 12h3M17 8h.01M17 12h.01"/></svg><span>Asset registry</span>
+        </button>
+      </nav>
+      <div class="sidebar-spacer"></div>
+      <div class="support-card">
+        <div class="support-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9"/><path d="M12 7v5l3 2M16.5 3.5h4v4"/></svg></div>
+        <strong>Field service, in sync.</strong>
+        <p>Reports from the site arrive here as soon as they're submitted.</p>
+        <a href="/technician" target="_blank" rel="noopener">Open technician app <span>↗</span></a>
+      </div>
+      <div class="sidebar-user">
+        <span class="avatar avatar-blue">AT</span>
+        <span class="user-meta"><strong>Alicia Tan</strong><small>Service leader</small></span>
+        <button class="dots-button" type="button" aria-label="Account menu">···</button>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar">
+        <button class="mobile-menu" id="mobile-menu" type="button" aria-label="Open navigation"><span></span><span></span></button>
+        <div class="breadcrumbs"><span>Workspace</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg><strong id="breadcrumb-current">Overview</strong></div>
+        <div class="topbar-actions">
+          <label class="global-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg><input id="global-search" type="search" placeholder="Search reports, serials…" autocomplete="off"><kbd>⌘ K</kbd></label>
+          <button class="icon-button notification-button" type="button" aria-label="Notifications"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><i></i></button>
+          <span class="topbar-avatar">AT</span>
+        </div>
+      </header>
+
+      <div class="page-content">
+        <section class="view active" id="view-overview">
+          <div class="page-heading overview-heading">
+            <div><div class="eyebrow"><span class="live-dot"></span> SERVICE OPERATIONS <span class="eyebrow-separator">/</span> <span id="current-date">TODAY</span><span class="demo-badge">DEMO DATA</span></div><h1>Good morning, Alicia <span class="wave">✦</span></h1><p class="page-subtitle">A clear view of your Epson fleet and field service activity.</p></div>
+            <div class="heading-actions"><a class="button button-secondary" href="/technician" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Technician portal</a><button class="button button-primary" type="button" data-view-link="reports"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>View service reports</button></div>
+          </div>
+
+          <div class="metric-grid" id="metric-grid" aria-live="polite">
+            <article class="metric-card"><div class="metric-top"><span class="metric-icon icon-blue"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="8" width="16" height="10" rx="2"/><path d="M7 8V4h10v4M8 14h8M8 18v2h8v-2"/></svg></span><span class="metric-trend neutral">FLEET</span></div><div class="metric-number" data-metric="printer_count">—</div><div class="metric-label">Registered printers <span class="metric-sub">Across all clients</span></div><div class="metric-foot"><span class="mini-status-dot"></span><span data-metric="active_printer_count">—</span> active devices</div></article>
+            <article class="metric-card"><div class="metric-top"><span class="metric-icon icon-lilac"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v4M17 3v4M4 9h16M6 5h12a2 2 0 0 1 2 2v12H4V7a2 2 0 0 1 2-2Z"/><path d="m9 14 2 2 4-4"/></svg></span><span class="metric-trend neutral">THIS MONTH</span></div><div class="metric-number" data-metric="reports_this_month">—</div><div class="metric-label">Service visits <span class="metric-sub">Logged this month</span></div><div class="metric-foot"><span class="foot-icon check">↗</span>Keep every visit documented</div></article>
+            <article class="metric-card"><div class="metric-top"><span class="metric-icon icon-amber"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 17H3L12 3Z"/><path d="M12 9v5M12 17h.01"/></svg></span><span class="metric-trend warning">NEEDS ATTENTION</span></div><div class="metric-number" data-metric="follow_up_count">—</div><div class="metric-label">Open follow-ups <span class="metric-sub">Awaiting next action</span></div><div class="metric-foot"><span class="foot-icon amber">!</span><span data-metric="follow_up_note">No open follow-ups</span></div></article>
+            <article class="metric-card"><div class="metric-top"><span class="metric-icon icon-mint"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 2.5 2.5L16 9"/></svg></span><span class="metric-trend positive">ALL TIME</span></div><div class="metric-number"><span data-metric="completion_rate">—</span><small class="percent-sign">%</small></div><div class="metric-label">Visits resolved <span class="metric-sub">Of submitted reports</span></div><div class="metric-foot"><span class="foot-icon check">✓</span>Completed service outcomes</div></article>
+          </div>
+
+          <div class="overview-grid">
+            <section class="panel activity-panel">
+              <div class="panel-heading"><div><div class="section-kicker">FIELD ACTIVITY</div><h2>Service visits</h2><p>Completed and follow-up visits over the last 6 months.</p></div><span class="select-like">Last 6 months <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg></span></div>
+              <div class="chart-summary"><div><span class="legend-dot dot-blue"></span> Completed <span class="legend-dot dot-amber"></span> Follow-up</div><strong><span id="total-reports">0</span> <small>total visits</small></strong></div>
+              <div class="activity-chart" id="activity-chart" aria-label="Service visit activity chart"></div>
+            </section>
+            <section class="panel followup-panel">
+              <div class="panel-heading compact-heading"><div><div class="section-kicker">ACTION QUEUE</div><h2>Needs follow-up</h2></div><button class="text-action" type="button" data-view-link="reports">See all <span>→</span></button></div>
+              <div id="followup-list" class="followup-list"><div class="empty-state small-empty">Loading service notes…</div></div>
+              <div class="queue-footer"><span class="queue-check"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg></span><span>Every open item has a clear next step.</span></div>
+            </section>
+          </div>
+
+          <section class="panel recent-panel">
+            <div class="panel-heading report-panel-heading"><div><div class="section-kicker">LATEST ACTIVITY</div><h2>Recent service reports</h2><p>The newest technician updates from client sites.</p></div><button class="button button-quiet" type="button" data-view-link="reports">All reports <span>→</span></button></div>
+            <div class="table-wrap"><table class="data-table" id="recent-table"><thead><tr><th>REPORT / CLIENT</th><th>DEVICE</th><th>TECHNICIAN</th><th>VISIT DATE</th><th>OUTCOME</th><th></th></tr></thead><tbody id="recent-report-rows"><tr><td colspan="6" class="table-loading">Loading service reports…</td></tr></tbody></table></div>
+          </section>
+          <div class="dashboard-footnote"><span class="secure-mark">✓</span> Client records are stored in your local Excel service database. <a href="/technician" target="_blank" rel="noopener">Open the mobile technician app ↗</a></div>
+        </section>
+
+        <section class="view" id="view-reports">
+          <div class="page-heading inner-heading"><div><div class="eyebrow"><span class="live-dot"></span> FIELD SERVICE</div><h1>Service reports</h1><p class="page-subtitle">Every maintenance visit, captured and ready for review.</p></div><a class="button button-primary" href="/technician" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Open technician portal</a></div>
+          <div class="report-toolbar panel">
+            <label class="table-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg><input id="report-search" type="search" placeholder="Search client, report, serial number…"></label>
+            <div class="toolbar-filters"><label class="filter-label"><span>Client</span><select id="company-filter"><option value="">All clients</option></select></label><label class="filter-label"><span>Outcome</span><select id="status-filter"><option value="">All outcomes</option><option value="completed">Completed</option><option value="follow_up">Follow-up needed</option></select></label></div>
+            <span class="results-count" id="report-results-count">0 reports</span>
+          </div>
+          <section class="panel full-report-panel"><div class="table-wrap"><table class="data-table full-report-table"><thead><tr><th>REPORT / CLIENT</th><th>DEVICE</th><th>VISIT TYPE</th><th>TECHNICIAN</th><th>VISIT DATE</th><th>OUTCOME</th><th></th></tr></thead><tbody id="all-report-rows"><tr><td colspan="7" class="table-loading">Loading…</td></tr></tbody></table></div></section>
+          <div class="dashboard-footnote"><span class="secure-mark">✓</span> Reports include the registered printer serial number and original site notes.</div>
+        </section>
+
+        <section class="view" id="view-registry">
+          <div class="page-heading inner-heading registry-heading"><div><div class="eyebrow"><span class="live-dot"></span> CLIENT ASSETS</div><h1>Asset registry</h1><p class="page-subtitle">The source of truth for every Epson printer available to field technicians.</p></div><div class="heading-actions"><button class="button button-secondary" type="button" data-modal="company-modal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add client</button><button class="button button-primary" type="button" data-modal="printer-modal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Register printer</button></div></div>
+          <div class="registry-stats" id="registry-stats"></div>
+          <section class="panel registry-panel">
+            <div class="registry-toolbar"><div><h2>Registered printers</h2><p>Serial numbers are selected from this list in the technician app.</p></div><div class="registry-tools"><label class="table-search registry-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg><input id="registry-search" type="search" placeholder="Find a printer…"></label><button class="button button-quiet" type="button" data-modal="department-modal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add department</button></div></div>
+            <div class="table-wrap"><table class="data-table registry-table"><thead><tr><th>PRINTER</th><th>SERIAL NUMBER</th><th>CLIENT / DEPARTMENT</th><th>LOCATION</th><th>STATUS</th></tr></thead><tbody id="printer-rows"><tr><td colspan="5" class="table-loading">Loading printer registry…</td></tr></tbody></table></div>
+          </section>
+          <div class="registry-note"><span class="note-shield"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 20 6v5c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6l8-3Z"/><path d="m9 12 2 2 4-4"/></svg></span><div><strong>Serial number integrity</strong><p>Technicians can't free-type a serial number. Each report is tied to a device selected from this registered asset list.</p><a class="export-workbook" href="/api/export/excel">Download Excel workbook <span>↗</span></a></div></div>
+        </section>
+      </div>
+    </main>
+  </div>
+  <div class="sidebar-scrim" id="sidebar-scrim"></div>
+
+  <div class="modal-backdrop" id="company-modal" aria-hidden="true"><section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="company-modal-title"><button class="modal-close" type="button" aria-label="Close">×</button><div class="modal-icon icon-blue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V5l8-3 8 3v16M8 9h1M15 9h1M8 13h1M15 13h1M10 21v-4h4v4"/></svg></div><div class="section-kicker">CLIENT DIRECTORY</div><h2 id="company-modal-title">Add a client</h2><p class="modal-description">Create a client record before registering its departments and printers.</p><form id="company-form" class="modal-form"><label>Company name <input name="company_name" required maxlength="120" placeholder="e.g. Northstar Design Sdn Bhd"></label><label>City / service location <input name="location" maxlength="120" placeholder="e.g. Kuala Lumpur"></label><div class="form-error" aria-live="polite"></div><div class="modal-actions"><button class="button button-secondary modal-cancel" type="button">Cancel</button><button class="button button-primary" type="submit">Create client <span>→</span></button></div></form></section></div>
+  <div class="modal-backdrop" id="department-modal" aria-hidden="true"><section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="department-modal-title"><button class="modal-close" type="button" aria-label="Close">×</button><div class="modal-icon icon-lilac"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 4v16M4 10h5M4 15h5M14 10h2M14 14h2"/></svg></div><div class="section-kicker">CLIENT DIRECTORY</div><h2 id="department-modal-title">Add a department</h2><p class="modal-description">Departments keep site devices and technician reports neatly grouped.</p><form id="department-form" class="modal-form"><label>Client <select name="company_id" required><option value="">Select a client</option></select></label><label>Department name <input name="department_name" required maxlength="100" placeholder="e.g. Customer service"></label><div class="form-error" aria-live="polite"></div><div class="modal-actions"><button class="button button-secondary modal-cancel" type="button">Cancel</button><button class="button button-primary" type="submit">Add department <span>→</span></button></div></form></section></div>
+  <div class="modal-backdrop" id="printer-modal" aria-hidden="true"><section class="modal-card modal-card-wide" role="dialog" aria-modal="true" aria-labelledby="printer-modal-title"><button class="modal-close" type="button" aria-label="Close">×</button><div class="modal-icon icon-blue"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="8" width="16" height="10" rx="2"/><path d="M7 8V4h10v4M8 14h8M8 18v2h8v-2"/></svg></div><div class="section-kicker">FLEET MANAGEMENT</div><h2 id="printer-modal-title">Register an Epson printer</h2><p class="modal-description">Use the serial number exactly as it appears on the device label. Technicians will select this registered record when reporting a visit.</p><form id="printer-form" class="modal-form form-grid"><label>Client <select name="company_id" required><option value="">Select a client</option></select></label><label>Department <select name="department_id" required disabled><option value="">Choose a client first</option></select></label><label>Printer model <input name="model" required maxlength="120" placeholder="e.g. WorkForce Pro WF-C5890"></label><label>Serial number <input name="serial_number" required maxlength="80" placeholder="Enter the printed serial exactly"></label><label class="form-span">Site / room location <input name="location" maxlength="120" placeholder="e.g. Level 4 · Finance office"></label><div class="form-error form-span" aria-live="polite"></div><div class="modal-actions form-span"><button class="button button-secondary modal-cancel" type="button">Cancel</button><button class="button button-primary" type="submit">Save printer <span>→</span></button></div></form></section></div>
+  <div class="drawer-backdrop" id="report-drawer-backdrop"></div>
+  <aside class="report-drawer" id="report-drawer" aria-hidden="true" aria-label="Service report details"><button class="drawer-close" id="drawer-close" type="button" aria-label="Close report details">×</button><div id="drawer-content"></div></aside>
+  <div class="toast-stack" id="toast-stack" aria-live="polite"></div>
+</body>
+</html>
